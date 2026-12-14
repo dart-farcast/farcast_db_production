@@ -6,6 +6,7 @@ from typing import Optional, List
 import pandas as pd
 from ..cache import cache
 from ..auth import get_current_whitelisted_user
+from database.data_loader import compute_pre_reboot_stats
 
 router = APIRouter(tags=["Pre-Reboot Bio-Repository"])
 
@@ -16,10 +17,27 @@ def _parse_multi(val: str) -> list:
     return [x.strip() for x in val.split(',') if x.strip()]
 
 
+def _get_scoped_pre_reboot_df(current_user: dict) -> pd.DataFrame:
+    """Filter pre-reboot metadata by the user's allowed_samples if restricted."""
+    df = cache.pre_reboot_metadata
+    if df.empty:
+        return df
+    allowed_samples = current_user.get('allowed_samples', '*')
+    if allowed_samples != '*' and current_user.get('role') != 'admin':
+        if isinstance(allowed_samples, list):
+            allowed_lower = {s.strip().lower() for s in allowed_samples if s and s.strip()}
+            df = df[df['mbt'].astype(str).str.strip().str.lower().isin(allowed_lower)]
+    return df
+
+
 @router.get('/pre_reboot/stats')
 def get_pre_reboot_stats(current_user: dict = Depends(get_current_whitelisted_user)):
     """Returns high-level statistics and breakdown for the 2017–2020 Pre-Reboot Bio-Repository."""
-    return cache.pre_reboot_stats
+    allowed_samples = current_user.get('allowed_samples', '*')
+    if allowed_samples == '*' or current_user.get('role') == 'admin':
+        return cache.pre_reboot_stats
+    scoped_df = _get_scoped_pre_reboot_df(current_user)
+    return compute_pre_reboot_stats(scoped_df)
 
 
 @router.get('/pre_reboot/autocomplete')
@@ -29,7 +47,7 @@ def get_pre_reboot_autocomplete(
     current_user: dict = Depends(get_current_whitelisted_user)
 ):
     """Returns autocomplete suggestions for pre-reboot repository search filters."""
-    df = cache.pre_reboot_metadata
+    df = _get_scoped_pre_reboot_df(current_user)
     if df.empty or field not in df.columns:
         return []
     
@@ -63,7 +81,7 @@ def search_pre_reboot(
     current_user: dict = Depends(get_current_whitelisted_user)
 ):
     """Searches and filters the 22,000+ Pre-Reboot Bio-Repository samples."""
-    df = cache.pre_reboot_metadata
+    df = _get_scoped_pre_reboot_df(current_user)
     if df.empty:
         return {'total': 0, 'page': page, 'page_size': page_size, 'total_pages': 0, 'results': []}
 
@@ -165,6 +183,13 @@ def search_pre_reboot(
 @router.get('/pre_reboot/sample/{mbt_id}')
 def get_pre_reboot_sample_detail(mbt_id: str, current_user: dict = Depends(get_current_whitelisted_user)):
     """Retrieves full pathology and block detail record for a specific MBT sample."""
+    allowed_samples = current_user.get('allowed_samples', '*')
+    if allowed_samples != '*' and current_user.get('role') != 'admin':
+        if isinstance(allowed_samples, list):
+            allowed_lower = {s.strip().lower() for s in allowed_samples if s and s.strip()}
+            if mbt_id.strip().lower() not in allowed_lower:
+                raise HTTPException(status_code=403, detail="Access denied for this sample.")
+
     sample = cache.pre_reboot_mbt_map.get(mbt_id.strip().upper())
     if not sample:
         # Try finding in dataframe

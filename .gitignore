@@ -58,6 +58,7 @@ histopathology_cohort_builder/
 scripts/*
 !scripts/ingest_histopathology.py
 !scripts/ingest_flow_cytometry.py
+!scripts/ingest_metadata.py
 !scripts/verify_ingestion.py
 
 # Non-Production Scratch Scripts & Temporary Data Tracking Files

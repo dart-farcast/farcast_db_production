@@ -83,8 +83,7 @@ def find_col(df: pd.DataFrame, aliases: list):
 # ── Default DB URL: PgBouncer transaction-mode pooler (port 6543) ─────────────
 # Port 6543 = Supabase PgBouncer (transaction mode) — handles far more concurrent
 # connections than the direct session-mode port 5432.
-# pgbouncer=true disables prepared statements (not supported in transaction mode).
-DEFAULT_DB_URL = "postgresql://postgres.nviuiklcusydkxoctlsj:farcast2026@aws-0-ap-northeast-1.pooler.supabase.com:6543/postgres?pgbouncer=true"
+DEFAULT_DB_URL = "postgresql://postgres.nviuiklcusydkxoctlsj:farcast2026@aws-0-ap-northeast-1.pooler.supabase.com:6543/postgres"
 
 def get_db_engine():
     from dotenv import load_dotenv
@@ -94,10 +93,10 @@ def get_db_engine():
 
     db_url = os.environ.get('DATABASE_URL', '').strip() or DEFAULT_DB_URL
 
-    # Ensure pgbouncer=true is present (disables prepared statements)
-    if 'pgbouncer=true' not in db_url and ('pooler.supabase.com:6543' in db_url or '6543' in db_url):
-        separator = '&' if '?' in db_url else '?'
-        db_url = f"{db_url}{separator}pgbouncer=true"
+    # psycopg2 rejects Prisma-style ?pgbouncer=true query parameter
+    db_url = re.sub(r'[?&]pgbouncer=true', '', db_url)
+    if '?' not in db_url and '&' in db_url:
+        db_url = db_url.replace('&', '?', 1)
 
     if db_url.startswith('postgres://'):
         db_url = db_url.replace('postgres://', 'postgresql+psycopg2://', 1)

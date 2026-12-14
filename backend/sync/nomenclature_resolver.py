@@ -177,12 +177,12 @@ def sync_treatment_overlay(engine: Engine, metrics: SyncMetrics, logger: logging
         sample_ind_map = {r[0].strip(): resolve_sample_indication(r[1]) for r in meta_rows if r[0]}
         logger.info(f"Retrieved {len(sample_ind_map)} sample indications from metadata.")
 
-        # 3. Fetch all active arms across Histopathology and Cytokines (STRICT EVIDENCE ONLY)
+        # 3. Fetch all active arms EXCLUSIVELY from Histopathology
+        # (Cytokine and other assay arm codes are uncleaned; only Histopathology arm codes are cleaned and proper for overlay join)
         histo_arms = conn.execute(text('SELECT DISTINCT "Sample_ID", "Arms" FROM "assay_histopathology"')).fetchall()
-        cyto_arms = conn.execute(text('SELECT DISTINCT "Sample_ID", "Arms" FROM "assay_cytokine"')).fetchall()
 
     sample_arms_map: Dict[str, Set[str]] = {}
-    for sid, arm in histo_arms + cyto_arms:
+    for sid, arm in histo_arms:
         if not sid or not arm:
             continue
         sid_clean = sid.strip()
@@ -190,7 +190,7 @@ def sync_treatment_overlay(engine: Engine, metrics: SyncMetrics, logger: logging
         if arm_clean:
             sample_arms_map.setdefault(sid_clean, set()).add(arm_clean)
 
-    logger.info(f"Discovered actual assay arms for {len(sample_arms_map)} samples across assays.")
+    logger.info(f"Discovered actual cleaned histopathology assay arms for {len(sample_arms_map)} samples.")
 
     # 4. Resolve Drug for each (Sample_ID, Arm) strictly using official Nomenclature
     overlay_records = []

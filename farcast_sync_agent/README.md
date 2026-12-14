@@ -1,6 +1,7 @@
 # 🚀 FarCast DB — Standalone Office Server Synchronization Agent
 
 This standalone package automatically synchronizes your office server files (`\\in-fs1\...`) directly into **Supabase Cloud Database** with:
+
 - **Zero-Downtime Cache Invalidation** on the live web portal.
 - **Arm Standard Naming Enforcement** (`ARM1`, `RXA`, etc.).
 - **Automatic File-Lock Protection** (if Excel files are open by another user).
@@ -50,19 +51,25 @@ farcast_sync_agent/
 ## 🛠️ Step-by-Step Installation & Setup
 
 ### Step 1: Copy this Folder to Your Office Machine
+
 You can place the `farcast_sync_agent` folder anywhere on your office machine or server (for example: `C:\Farcast\farcast_sync_agent`).
 
 ### Step 2: Install Required Python Packages
+
 Open Command Prompt in this folder and run:
+
 ```cmd
 pip install -r requirements.txt
 ```
+
 *(Dependencies: `pandas`, `openpyxl`, `sqlalchemy`, `psycopg2-binary`, `python-dotenv`, `requests`)*
 
 ### Step 3: Configure Settings in `.env`
+
 Open `.env` in Notepad. The database URL and network paths are already pre-configured.
 
 If you wish to receive **Email Digests and Crash Alerts**, fill in your company SMTP details:
+
 ```env
 SMTP_HOST=smtp.office365.com
 SMTP_PORT=587
@@ -73,6 +80,7 @@ NOTIFICATION_EMAILS=somanath@farcastbio.com
 ```
 
 If you wish to automatically reload the live Railway portal cache upon each sync, add your Railway URL:
+
 ```env
 RAILWAY_APP_URL=https://your-railway-app.up.railway.app
 ```
@@ -82,11 +90,15 @@ RAILWAY_APP_URL=https://your-railway-app.up.railway.app
 ## 🏃 How to Run the Sync
 
 ### Option A: Manual Run (Anytime On-Demand)
+
 Simply **double-click** [`run_sync.bat`](run_sync.bat), or run from Command Prompt:
+
 ```cmd
 python sync_all.py
 ```
+
 A terminal window will display the real-time progress of each step:
+
 1. Synchronizing Clinical Metadata
 2. Synchronizing Cytokines & Histopathology
 3. Resolving Treatment Overlay
@@ -96,6 +108,7 @@ A terminal window will display the real-time progress of each step:
 ---
 
 ### Option B: Automated Scheduling (Weekly or Daily)
+
 To set up automated background execution without manual intervention:
 
 1. Right-click [`setup_scheduler.bat`](setup_scheduler.bat) and choose **"Run as administrator"**.

@@ -86,6 +86,11 @@ def load_metadata() -> pd.DataFrame:
         if not df.empty and 'Sample_ID' in df.columns:
             print(f"  Successfully loaded {len(df)} metadata rows from Database.")
             df = clean_df(df)
+            
+            # Strictly exclude Healthy Blood samples from all portal analysis & counts
+            c_col = next((c for c in ['CancerType', 'Cancer Type', 'cancer_type'] if c in df.columns), None)
+            if c_col:
+                df = df[df[c_col].str.strip().str.lower() != 'healthy blood']
             if 'Study' in df.columns and 'RegisterType' not in df.columns:
                 df['RegisterType'] = df['Study']
             return df

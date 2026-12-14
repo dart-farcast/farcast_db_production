@@ -145,6 +145,14 @@ def sync_metadata(engine: Engine, metrics: SyncMetrics, logger: logging.Logger) 
     df['Sample_ID'] = df['Sample_ID'].astype(str).str.strip().replace({'nan': '', 'None': '', 'NaN': ''})
     df = df[df['Sample_ID'].ne('') & df['Sample_ID'].ne('Register')]
     
+    # Filter out Healthy Blood samples per business rule
+    if 'CancerType' in df.columns:
+        healthy_mask = df['CancerType'].astype(str).str.strip().str.lower() == 'healthy blood'
+        excluded_count = healthy_mask.sum()
+        if excluded_count > 0:
+            logger.info(f"Excluded {excluded_count} 'Healthy Blood' samples from metadata sync.")
+            df = df[~healthy_mask].copy()
+
     # Standardize string fields
     for c in df.columns:
         df[c] = df[c].fillna('').astype(str).str.strip().replace({'nan': '', 'None': '', 'NaN': ''})

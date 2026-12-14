@@ -40,6 +40,7 @@ HISTO_COL_MAP = {
     'necrosis score': 'Necrosis_Score',
     'ki67': 'Ki67',
     'ki-67': 'Ki67',
+    'ki_67': 'Ki67',
     'cas-3_tumor': 'Cas-3',
     'cas-3': 'Cas-3',
     'cas3': 'Cas-3',
@@ -51,6 +52,9 @@ HISTO_COL_MAP = {
     'intratumoral_cd8': 'Intratumoral_CD8',
     'stromal_cd8_count': 'Stromal_CD8',
     'stromal_cd8': 'Stromal_CD8',
+    'cd8_positivity_(_as_percentage_of_total_fragment_area)': 'CD8_%_Area',
+    'cd20': 'CD20_count',
+    'cd20_count': 'CD20_count',
 }
 
 
@@ -83,6 +87,11 @@ def get_db_engine():
     db_url = os.environ.get("DATABASE_URL", "").strip()
     if not db_url:
         raise ValueError(f"DATABASE_URL not found in environment or {ENV_PATH}")
+
+    # psycopg2 rejects Prisma-style ?pgbouncer=true query parameter
+    db_url = re.sub(r'[?&]pgbouncer=true', '', db_url)
+    if '?' not in db_url and '&' in db_url:
+        db_url = db_url.replace('&', '?', 1)
 
     if db_url.startswith('postgres://'):
         db_url = db_url.replace('postgres://', 'postgresql+psycopg2://', 1)
