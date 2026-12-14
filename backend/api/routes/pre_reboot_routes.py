@@ -164,12 +164,13 @@ def search_pre_reboot(
                 key=lambda s: s.astype(str).str.lower()
             )
 
-    # Pagination
+    # Pagination (clamp to page 0 if requested page exceeds total results)
+    total_pages = (total_count + page_size - 1) // page_size if total_count > 0 else 0
+    if total_count > 0 and page * page_size >= total_count:
+        page = 0
     start_idx = page * page_size
     end_idx = start_idx + page_size
     paged_df = filtered_df.iloc[start_idx:end_idx]
-
-    total_pages = (total_count + page_size - 1) // page_size if total_count > 0 else 0
 
     return {
         'total': total_count,

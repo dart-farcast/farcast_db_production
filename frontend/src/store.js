@@ -100,7 +100,14 @@ export const useStore = create((set, get) => ({
       user,
       token,
       currentView: user?.is_whitelisted ? 'hub' : 'login',
-      authError: null
+      authError: null,
+      stats: null,
+      preRebootStats: null,
+      preRebootPage: 0,
+      preRebootTotalPages: 0,
+      preRebootResults: [],
+      preRebootTotal: 0,
+      preRebootFilters: { ...DEFAULT_PRE_REBOOT_FILTERS }
     })
     get().fetchNotifications()
   },
@@ -147,9 +154,13 @@ export const useStore = create((set, get) => ({
       unreadNotificationsCount: 0,
       results: [],
       total: 0,
+      stats: null,
       filters: { ...DEFAULT_FILTERS },
       preRebootResults: [],
       preRebootTotal: 0,
+      preRebootTotalPages: 0,
+      preRebootPage: 0,
+      preRebootStats: null,
       preRebootFilters: { ...DEFAULT_PRE_REBOOT_FILTERS }
     })
   },

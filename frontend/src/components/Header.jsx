@@ -104,6 +104,111 @@ function StatPanel({ id, stats, onClose }) {
   )
 }
 
+function PreRebootStatPanel({ id, preRebootStats, onClose }) {
+  const ref = useRef(null)
+  const { setPreRebootFilter, runPreRebootSearch, preRebootFilters } = useStore()
+
+  useEffect(() => {
+    const handler = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) onClose()
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [onClose])
+
+  if (!preRebootStats) return null
+
+  let title = ''
+  let rows = []
+  let filterField = null
+
+  if (id === 'pre_tumors') {
+    title = 'Tumors by Main Cancer Type'
+    filterField = 'main_cancer_type'
+    rows = Object.entries(preRebootStats.main_cancer_types || {})
+      .sort((a, b) => b[1] - a[1])
+      .map(([name, count]) => ({ label: name, val: count, clickValue: name }))
+  } else if (id === 'pre_blocks') {
+    title = 'FFPE Blocks & Studies'
+    filterField = 'primary_study'
+    rows = [
+      { label: 'FFPE Blocks Available', val: preRebootStats.ffpe_available_count ?? 0, clickValue: '__ffpe__' },
+      ...Object.entries(preRebootStats.primary_studies || {})
+        .sort((a, b) => b[1] - a[1])
+        .map(([name, count]) => ({ label: `Study: ${name}`, val: count, clickValue: name })),
+    ]
+  } else if (id === 'pre_scored') {
+    title = 'Pathology Scored Samples (T0/T72)'
+    rows = [
+      { label: 'Scored Samples', val: preRebootStats.scored_samples_count ?? 0, clickValue: '__scored__' },
+      { label: 'Total Tumors', val: preRebootStats.total_samples ?? 0, clickValue: null },
+    ]
+  } else if (id === 'pre_images') {
+    title = 'Samples with H&E / IHC Images'
+    filterField = 'year'
+    rows = [
+      { label: 'Samples with Images', val: preRebootStats.image_samples_count ?? 0, clickValue: null },
+      ...Object.entries(preRebootStats.years || {})
+        .sort((a, b) => String(b[0]).localeCompare(String(a[0])))
+        .map(([yr, count]) => ({ label: `Year: ${yr}`, val: count, clickValue: yr })),
+    ]
+  }
+
+  const activeList = filterField && Array.isArray(preRebootFilters[filterField]) ? preRebootFilters[filterField] : []
+
+  const handleRowClick = (clickValue) => {
+    if (!clickValue) return
+    onClose()
+    if (clickValue === '__ffpe__') {
+      setPreRebootFilter('ffpe_block', !preRebootFilters.ffpe_block)
+    } else if (clickValue === '__scored__') {
+      setPreRebootFilter('scored_only', !preRebootFilters.scored_only)
+    } else if (filterField) {
+      const curr = Array.isArray(preRebootFilters[filterField]) ? preRebootFilters[filterField] : []
+      const next = curr.includes(clickValue) ? curr.filter(v => v !== clickValue) : [...curr, clickValue]
+      setPreRebootFilter(filterField, next)
+    }
+    setTimeout(() => runPreRebootSearch(), 10)
+  }
+
+  return (
+    <div className="stat-panel" ref={ref}>
+      <div className="sp-head">{title}</div>
+      <div style={{ maxHeight: 300, overflowY: 'auto' }}>
+        {rows.length === 0 && (
+          <div className="sp-row">
+            <span className="sp-label" style={{ color: 'var(--muted)' }}>No data</span>
+          </div>
+        )}
+        {rows.map((r, i) => {
+          const isActive =
+            (r.clickValue === '__ffpe__' && preRebootFilters.ffpe_block) ||
+            (r.clickValue === '__scored__' && preRebootFilters.scored_only) ||
+            (r.clickValue && activeList.includes(r.clickValue))
+          const isClickable = Boolean(r.clickValue)
+          return (
+            <div
+              key={i}
+              className={`sp-row${isClickable ? ' clickable' : ''}${isActive ? ' sp-active' : ''}`}
+              onClick={() => isClickable && handleRowClick(r.clickValue)}
+              title={isClickable ? 'Click to filter & search' : ''}
+            >
+              <span className="sp-label">{r.label}</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                {r.val !== null && <span className="sp-val">{r.val}</span>}
+                {isClickable && (isActive
+                  ? <span className="sp-check">✓</span>
+                  : <span className="sp-plus">+</span>)}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+      <div className="sp-footer">Click a row to filter &amp; search</div>
+    </div>
+  )
+}
+
 export default function Header() {
   const {
     user, currentView, setCurrentView, logout, preRebootStats,
@@ -184,16 +289,29 @@ export default function Header() {
       )}
 
       {currentView === 'pre_reboot' && preRebootStats && (
-        <div className="hstats pre-reboot-hstats">
-          <div className="hstat static-badge">
-            <b>{preRebootStats.total_samples?.toLocaleString() || '22,094'}</b> Tumors
-          </div>
-          <div className="hstat static-badge">
-            <b>{preRebootStats.with_block_count?.toLocaleString() || '2,773'}</b> Blocks
-          </div>
-          <div className="hstat static-badge">
-            <b>{preRebootStats.scored_count?.toLocaleString() || '951'}</b> Scored
-          </div>
+        <div className="hstats pre-reboot-hstats" style={{ position: 'relative' }}>
+          {[
+            { id: 'pre_tumors', num: (preRebootStats.total_samples ?? 0).toLocaleString(), label: 'Tumors' },
+            { id: 'pre_blocks', num: (preRebootStats.ffpe_available_count ?? 0).toLocaleString(), label: 'Blocks' },
+            { id: 'pre_scored', num: (preRebootStats.scored_samples_count ?? 0).toLocaleString(), label: 'Scored' },
+            { id: 'pre_images', num: (preRebootStats.image_samples_count ?? 0).toLocaleString(), label: 'Images' },
+          ].map(({ id, num, label }) => (
+            <button
+              key={id}
+              className={`hstat${openPanel === id ? ' active' : ''}`}
+              onClick={() => toggle(id)}
+              title={`View ${label} breakdown`}
+            >
+              <b>{num}</b> <span>{label}</span>
+            </button>
+          ))}
+          {openPanel && openPanel.startsWith('pre_') && (
+            <PreRebootStatPanel
+              id={openPanel}
+              preRebootStats={preRebootStats}
+              onClose={() => setOpenPanel(null)}
+            />
+          )}
         </div>
       )}
 
