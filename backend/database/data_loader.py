@@ -178,20 +178,32 @@ def compute_pre_reboot_stats(df: pd.DataFrame) -> dict:
     studies = df['primary_study'].replace('', pd.NA).dropna().value_counts().head(15).to_dict() if 'primary_study' in df.columns else {}
     hospitals = df['hospital'].replace('', pd.NA).dropna().value_counts().head(15).to_dict() if 'hospital' in df.columns else {}
     
-    ffpe_count = int(df['ffpe_block_availability'].astype(str).str.strip().replace({'': pd.NA, 'nan': pd.NA, 'None': pd.NA}).dropna().count()) if 'ffpe_block_availability' in df.columns else 0
-    
+    t0_ffpe_mask = (
+        df['t0_ffpe_block_availability'].astype(str).str.strip().str.lower() == 'yes'
+    ) if 't0_ffpe_block_availability' in df.columns else pd.Series(False, index=df.index)
+    t72_ffpe_mask = (
+        df['t72_ffpe_block_availability'].astype(str).str.strip().str.lower() == 'yes'
+    ) if 't72_ffpe_block_availability' in df.columns else pd.Series(False, index=df.index)
+    legacy_ffpe_mask = (
+        df['ffpe_block_availability'].astype(str).str.strip().str.lower() == 'yes'
+    ) if 'ffpe_block_availability' in df.columns else pd.Series(False, index=df.index)
+
+    ffpe_count = int((t0_ffpe_mask | t72_ffpe_mask | legacy_ffpe_mask).sum())
+    t0_ffpe_count = int(t0_ffpe_mask.sum())
+    t72_ffpe_count = int(t72_ffpe_mask.sum())
+
     scored_mask = pd.Series(False, index=df.index)
     if 't0_score' in df.columns:
         scored_mask |= df['t0_score'].astype(str).str.strip().replace({'': pd.NA, 'nan': pd.NA, 'None': pd.NA}).notna()
     if 't72_score' in df.columns:
         scored_mask |= df['t72_score'].astype(str).str.strip().replace({'': pd.NA, 'nan': pd.NA, 'None': pd.NA}).notna()
     scored_count = int(scored_mask.sum())
-    
+
     image_mask = pd.Series(False, index=df.index)
-    if 't0_images' in df.columns:
-        image_mask |= df['t0_images'].astype(str).str.strip().replace({'': pd.NA, 'nan': pd.NA, 'None': pd.NA}).notna()
-    if 't72_images' in df.columns:
-        image_mask |= df['t72_images'].astype(str).str.strip().replace({'': pd.NA, 'nan': pd.NA, 'None': pd.NA}).notna()
+    for col in ['t0_images', 't72_images', 'markers_t0', 'markers_t72']:
+        if col in df.columns:
+            vals = df[col].astype(str).str.strip().str.lower()
+            image_mask |= ~vals.isin({'', 'nan', 'none', 'na', 'n', 'no', '0'})
     image_count = int(image_mask.sum())
 
     return {
@@ -201,6 +213,8 @@ def compute_pre_reboot_stats(df: pd.DataFrame) -> dict:
         'primary_studies': studies,
         'hospitals': hospitals,
         'ffpe_available_count': ffpe_count,
+        't0_ffpe_available_count': t0_ffpe_count,
+        't72_ffpe_available_count': t72_ffpe_count,
         'scored_samples_count': scored_count,
         'image_samples_count': image_count,
     }

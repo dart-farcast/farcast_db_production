@@ -359,7 +359,11 @@ export default function PreRebootExplorer() {
 
                     const hasT0Score = Boolean(r.t0_score && r.t0_score !== 'nan' && r.t0_score !== '')
                     const hasT72Score = Boolean(r.t72_score && r.t72_score !== 'nan' && r.t72_score !== '')
-                    const hasFFPE = Boolean(r.ffpe_block_availability && r.ffpe_block_availability !== 'nan' && r.ffpe_block_availability !== '')
+                    const hasT0FFPE = String(r.t0_ffpe_block_availability || '').trim().toLowerCase() === 'yes'
+                    const hasT72FFPE = String(r.t72_ffpe_block_availability || '').trim().toLowerCase() === 'yes'
+                    const hasLegacyFFPE = String(r.ffpe_block_availability || '').trim().toLowerCase() === 'yes'
+                    const hasT0Img = Boolean((r.t0_images && !['nan', 'no', 'n', 'na', 'none', ''].includes(String(r.t0_images).trim().toLowerCase())) || (r.markers_t0 && !['nan', 'no', 'n', 'na', 'none', ''].includes(String(r.markers_t0).trim().toLowerCase())))
+                    const hasT72Img = Boolean((r.t72_images && !['nan', 'no', 'n', 'na', 'none', ''].includes(String(r.t72_images).trim().toLowerCase())) || (r.markers_t72 && !['nan', 'no', 'n', 'na', 'none', ''].includes(String(r.markers_t72).trim().toLowerCase())))
 
                     return (
                       <React.Fragment key={rowKey}>
@@ -399,11 +403,12 @@ export default function PreRebootExplorer() {
                             {r.age ? `${r.age}y` : ''} {r.gender ? `/ ${r.gender[0]}` : '—'}
                           </td>
                           <td>
-                            {hasFFPE ? (
-                              <span className="scope-badge unrestricted" style={{ fontSize: 11, padding: '3px 8px' }}>Available</span>
-                            ) : (
-                              <span style={{ color: 'var(--muted)', fontSize: 12 }}>—</span>
-                            )}
+                            <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                              {hasT0FFPE && <span className="scope-badge unrestricted" style={{ fontSize: 10, padding: '2px 6px' }} title="T0 FFPE Block Available">T0</span>}
+                              {hasT72FFPE && <span className="scope-badge scoped" style={{ fontSize: 10, padding: '2px 6px' }} title="T72 FFPE Block Available">T72</span>}
+                              {!hasT0FFPE && !hasT72FFPE && hasLegacyFFPE && <span className="scope-badge unrestricted" style={{ fontSize: 10, padding: '2px 6px' }}>Yes</span>}
+                              {!hasT0FFPE && !hasT72FFPE && !hasLegacyFFPE && <span style={{ color: 'var(--muted)', fontSize: 12 }}>{r.t0_ffpe_block_availability || '—'}</span>}
+                            </div>
                           </td>
                           <td>
                             <div style={{ display: 'flex', gap: 4 }}>
@@ -414,9 +419,9 @@ export default function PreRebootExplorer() {
                           </td>
                           <td>
                             <div style={{ display: 'flex', gap: 4 }}>
-                              {r.t0_images ? <span className="scope-badge scoped" style={{ fontSize: 10, padding: '2px 6px' }} title={`T0 Images: ${r.t0_images}`}>T0</span> : null}
-                              {r.t72_images ? <span className="scope-badge sample-scoped" style={{ fontSize: 10, padding: '2px 6px' }} title={`T72 Images: ${r.t72_images}`}>T72</span> : null}
-                              {!r.t0_images && !r.t72_images && <span style={{ color: 'var(--muted)', fontSize: 12 }}>—</span>}
+                              {hasT0Img ? <span className="scope-badge scoped" style={{ fontSize: 10, padding: '2px 6px' }} title={`T0 Images: ${r.t0_images || r.markers_t0}`}>T0</span> : null}
+                              {hasT72Img ? <span className="scope-badge sample-scoped" style={{ fontSize: 10, padding: '2px 6px' }} title={`T72 Images: ${r.t72_images || r.markers_t72}`}>T72</span> : null}
+                              {!hasT0Img && !hasT72Img && <span style={{ color: 'var(--muted)', fontSize: 12 }}>—</span>}
                             </div>
                           </td>
                           <td>
@@ -453,7 +458,7 @@ export default function PreRebootExplorer() {
                               <div className="detail-inner">
                                 <div>
                                   <div className="detail-title">Sample Details</div>
-                                  <div className="meta-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', maxWidth: 720, gap: 12 }}>
+                                  <div className="meta-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', maxWidth: 960, gap: 12 }}>
                                     <div className="meta-cell">
                                       <div className="mc-label">Collection Year</div>
                                       <div className="mc-val">{r.year || '—'}</div>
@@ -465,6 +470,22 @@ export default function PreRebootExplorer() {
                                     <div className="meta-cell">
                                       <div className="mc-label">Clinical Site & Procedure</div>
                                       <div className="mc-val">{r.hospital ? `${r.hospital}` : 'Standard Protocol'}</div>
+                                    </div>
+                                    <div className="meta-cell">
+                                      <div className="mc-label">T0 FFPE Block</div>
+                                      <div className="mc-val">{r.t0_ffpe_block_availability || '—'}</div>
+                                    </div>
+                                    <div className="meta-cell">
+                                      <div className="mc-label">T72 FFPE Block</div>
+                                      <div className="mc-val">{r.t72_ffpe_block_availability || '—'}</div>
+                                    </div>
+                                    <div className="meta-cell">
+                                      <div className="mc-label">T0 Images / Markers</div>
+                                      <div className="mc-val">{r.t0_images || r.markers_t0 || '—'}</div>
+                                    </div>
+                                    <div className="meta-cell">
+                                      <div className="mc-label">T72 Images / Markers</div>
+                                      <div className="mc-val">{r.t72_images || r.markers_t72 || '—'}</div>
                                     </div>
                                   </div>
                                 </div>

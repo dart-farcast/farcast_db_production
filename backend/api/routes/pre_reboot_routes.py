@@ -135,9 +135,13 @@ def search_pre_reboot(
         if 'final_qualification' in df.columns:
             mask &= df['final_qualification'].astype(str).str.strip().str.lower().isin(fq_set)
 
-    # 9. FFPE Block Availability
+    # 9. FFPE Block Availability (checks T0, T72, or legacy FFPE column)
     if ffpe_block.strip().lower() in ('true', '1', 'yes'):
-        mask &= df['ffpe_block_availability'].astype(str).str.strip().replace({'': pd.NA, 'nan': pd.NA, 'None': pd.NA}).notna()
+        ffpe_m = pd.Series(False, index=df.index)
+        for col in ['t0_ffpe_block_availability', 't72_ffpe_block_availability', 'ffpe_block_availability']:
+            if col in df.columns:
+                ffpe_m |= df[col].astype(str).str.strip().str.lower() == 'yes'
+        mask &= ffpe_m
 
     # 10. Scored Samples Only
     if scored_only.strip().lower() in ('true', '1', 'yes'):
